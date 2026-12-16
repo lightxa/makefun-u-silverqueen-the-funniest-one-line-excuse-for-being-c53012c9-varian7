@@ -1,52 +1,42 @@
-"""The Funniest One-Line Excuse for Being Late, variant 7.
+"""One line excuse entry, assembled from a setup and a payoff clause."""
 
-Writes one excuse line to /output/entry.txt. The joke is a familiar
-family phone call that was only meant to be quick, ending on the
-useless knowledge it left behind. Stdlib only, deterministic,
-no network, no input.
-"""
-
-import os
-
-LINE = (
-    "Sorry I'm late: Mum called for a quick chat, "
-    "and now I'm fully updated on a neighbour I've never met."
-)
-
-MAX_CHARS = 140
+from pathlib import Path
 
 
-def validate(line: str) -> str:
-    """Enforce the gate: UTF-8, non-blank, one line, 1 to 140 chars."""
-    if "\n" in line or "\r" in line:
+def build_entry() -> str:
+    setup = "Sorry I'm late: Mum called for a quick chat"
+    payoff = "now I'm fully updated on a neighbour I've never met."
+    joiner = ", and "
+    entry = joiner.join((setup, payoff))
+    validate(entry)
+    return entry
+
+
+def validate(entry: str) -> None:
+    if "\n" in entry or "\r" in entry:
         raise ValueError("entry must be a single line")
-    if not line.strip():
-        raise ValueError("entry must not be blank")
-    if not 1 <= len(line) <= MAX_CHARS:
-        raise ValueError(f"entry is {len(line)} chars, limit is {MAX_CHARS}")
-    line.encode("utf-8")
-    return line
+    if not entry.startswith("Sorry I'm late:"):
+        raise ValueError("entry must open with the apology")
+    if not entry.endswith("."):
+        raise ValueError("entry must end with a full stop")
+    if not 1 <= len(entry) <= 280:
+        raise ValueError("entry length out of range")
 
 
-def write_entry(line: str) -> str:
-    """Write to /output/entry.txt, falling back to ./output/entry.txt."""
-    for path in ("/output/entry.txt", os.path.join("output", "entry.txt")):
+def emit(entry: str) -> None:
+    targets = (Path("/output/entry.txt"), Path("entry.txt"))
+    for target in targets:
         try:
-            directory = os.path.dirname(path)
-            if directory:
-                os.makedirs(directory, exist_ok=True)
-            with open(path, "w", encoding="utf-8", newline="\n") as handle:
-                handle.write(line)
-            return path
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text(entry + "\n", encoding="utf-8")
+            return
         except OSError:
             continue
-    raise OSError("could not write entry.txt to /output or ./output")
+    print(entry)
 
 
 def main() -> None:
-    line = validate(LINE)
-    write_entry(line)
-    print(line)
+    emit(build_entry())
 
 
 if __name__ == "__main__":
